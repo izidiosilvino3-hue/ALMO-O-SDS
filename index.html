@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALMOÇO SDS PRO - Gestão Inteligente</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #2c3e50; --success: #27ae60; --danger: #e74c3c;
+            --light: #ecf0f1; --dark: #34495e; --accent: #3498db;
+            --warning: #f39c12; --whatsapp: #25d366; --purple: #8e44ad;
+            --excel: #1d6f42;
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; margin: 0; padding: 15px; color: var(--dark);
+            background: linear-gradient(rgba(244, 247, 246, 0.85), rgba(244, 247, 246, 0.85)), 
+                        url('https://images.unsplash.com/photo-1490818387583-1baba5e638af?q=80&w=1932&auto=format&fit=crop');
+            background-size: cover; background-attachment: fixed; background-position: center;
+        }
+
+        .container { 
+            max-width: 1200px; margin: auto; background: rgba(255, 255, 255, 0.95); 
+            padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); backdrop-filter: blur(5px);
+        }
+        
+        h1 { text-align: center; color: var(--primary); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 2px; }
+        
+        /* Barra de Progresso */
+        .progress-container { background: #eee; border-radius: 10px; margin: 15px 0; height: 20px; overflow: hidden; border: 1px solid #ddd; }
+        .progress-bar { background: var(--success); height: 100%; width: 0%; transition: width 0.5s ease-in-out; text-align: center; color: white; font-size: 12px; line-height: 20px; font-weight: bold; }
+
+        .pix-box { 
+            background: #e8f4fd; border: 1px dashed var(--accent); padding: 10px; 
+            border-radius: 8px; text-align: center; margin-bottom: 20px; color: var(--primary);
+            display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: bold;
+        }
+
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .card { padding: 15px; border-radius: 12px; text-align: center; color: white; }
+        .card.balance { background: var(--primary); }
+        .card.in { background: var(--success); }
+        .card.out { background: var(--danger); }
+        .card small { display: block; font-size: 0.75em; opacity: 0.9; margin-bottom: 5px; }
+        .card span { font-size: 1.3em; font-weight: bold; }
+
+        .admin-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: #f9f9f9; padding: 20px; border-radius: 12px; margin-bottom: 25px; border: 1px solid #eee; }
+        .form-section { display: flex; flex-direction: column; gap: 10px; }
+        
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+        button { padding: 10px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; color: white; font-size: 13px; }
+        
+        .btn-add { background: var(--primary); }
+        .btn-util { background: var(--accent); }
+        .btn-excel { background: var(--excel); }
+
+        .row-actions { grid-column: span 2; display: flex; gap: 10px; justify-content: center; margin-top: 10px; border-top: 1px solid #eee; padding-top: 15px; flex-wrap: wrap; }
+
+        /* Filtro de Busca */
+        .search-box { width: 100%; margin-bottom: 10px; padding: 10px; border: 2px solid var(--accent); border-radius: 8px; box-sizing: border-box; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; background: white; }
+        th { background: #f1f3f5; padding: 12px; border-bottom: 2px solid #dee2e6; }
+        td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        
+        /* Ícones Dinâmicos */
+        .semana-btn {
+            padding: 8px; border-radius: 50%; width: 35px; height: 35px; display: inline-flex; 
+            align-items: center; justify-content: center; cursor: pointer; font-size: 16px; border: 2px solid transparent; transition: 0.2s;
+        }
+        .sem-pago { background: #d4edda; color: var(--success); border-color: var(--success); }
+        .sem-parcial { background: #fff3cd; color: #856404; border-color: #ffeeba; }
+        .sem-pendente { background: #f8d7da; color: var(--danger); border-color: var(--danger); }
+
+        /* Toast de Confirmação */
+        #toast {
+            visibility: hidden; min-width: 200px; background-color: var(--dark); color: #fff;
+            text-align: center; border-radius: 5px; padding: 16px; position: fixed;
+            z-index: 1000; left: 50%; bottom: 30px; transform: translateX(-50%); font-weight: bold;
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 30px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 30px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+
+        .footer-brand { text-align: center; margin-top: 20px; padding: 10px; color: var(--primary); font-weight: bold; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+<div id="toast">Alteração salva! ✅</div>
+
+<div class="container">
+    <h1>ALMOÇO SDS PRO</h1>
+    
+    <div class="pix-box">
+        <span>🔑 PIX: rosedias270818@gmail.com</span>
+        <button onclick="copiarPix()" style="background: var(--accent); padding: 5px 10px; font-size: 11px;">Copiar</button>
+    </div>
+
+    <div class="dashboard">
+        <div class="card balance"><small>Saldo em Caixa</small>R$ <span id="saldoTotal">0.00</span></div>
+        <div class="card in"><small>Arrecadação do Mês</small>R$ <span id="totalIn">0.00</span></div>
+        <div class="card out"><small>Gastos do Mês</small>R$ <span id="totalOut">0.00</span></div>
+    </div>
+
+    <div style="text-align:center; font-weight:bold; font-size:0.8em; margin-bottom:5px;">META DE ARRECADAÇÃO MENSAL</div>
+    <div class="progress-container">
+        <div id="progressBar" class="progress-bar">0%</div>
+    </div>
+
+    <div class="admin-panel">
+        <div class="form-section">
+            <strong>👥 Gestão de Pessoal</strong>
+            <input type="text" id="nomePagador" placeholder="Nome do integrante">
+            <button class="btn-add" onclick="adicionarUsuario()">+ Adicionar</button>
+        </div>
+        
+        <div class="form-section">
+            <strong>🛠️ Controle de Caixa</strong>
+            <input type="number" id="valorGasto" placeholder="Valor R$">
+            <div style="display:flex; gap:5px;">
+                <button style="background:var(--success); flex:1;" onclick="registrarGasto('Entrada')">Entrada</button>
+                <button style="background:var(--danger); flex:1;" onclick="registrarGasto('Saída')">Saída</button>
+            </div>
+        </div>
+
+        <div class="row-actions">
+            <button style="background: var(--whatsapp);" onclick="gerarRelatorioZap()">📢 WhatsApp</button>
+            <button class="btn-excel" onclick="exportarExcel()">📊 Excel</button>
+            <button style="background: var(--purple);" onclick="fazerBackup()">💾 Exportar Backup</button>
+            <button style="background: var(--dark);" onclick="importarBackup()">📥 Importar Backup</button>
+            <button style="background: var(--warning);" onclick="fecharMes()">🔒 Fechar Mês</button>
+        </div>
+    </div>
+
+    <input type="text" id="filtroBusca" class="search-box" placeholder="🔍 Buscar integrante na lista..." onkeyup="renderizar()">
+
+    <table>
+        <thead>
+            <tr>
+                <th style="text-align:left;">Nome</th>
+                <th>S1</th><th>S2</th><th>S3</th><th>S4</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="tabelaCorpo"></tbody>
+    </table>
+
+    <div class="footer-brand">ALMOÇO SDS PRO © 2026</div>
+</div>
+
+<script>
+    const VALOR_FIXO = 35.00;
+    let integrantes = JSON.parse(localStorage.getItem('sds_pro_nomes')) || [];
+    let pagamentos = JSON.parse(localStorage.getItem('sds_pro_pagos')) || {};
+    let historico = JSON.parse(localStorage.getItem('sds_pro_hist')) || [];
+    let gastosTotal = JSON.parse(localStorage.getItem('sds_pro_gastos')) || 0;
+    let ajusteManual = JSON.parse(localStorage.getItem('sds_pro_ajuste')) || 0;
+
+    function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.innerText = msg || "Alteração salva! ✅";
+        t.className = "show";
+        setTimeout(() => t.className = t.className.replace("show", ""), 3000);
+    }
+
+    function salvar() {
+        localStorage.setItem('sds_pro_nomes', JSON.stringify(integrantes));
+        localStorage.setItem('sds_pro_pagos', JSON.stringify(pagamentos));
+        localStorage.setItem('sds_pro_hist', JSON.stringify(historico));
+        localStorage.setItem('sds_pro_gastos', JSON.stringify(gastosTotal));
+        localStorage.setItem('sds_pro_ajuste', JSON.stringify(ajusteManual));
+        renderizar();
+    }
+
+    function validarEntrada(valor) {
+        if (isNaN(valor) || valor <= 0) {
+            alert("Por favor, insira um valor válido e maior que zero.");
+            return false;
+        }
+        return true;
+    }
+
+    function adicionarUsuario() {
+        const nome = document.getElementById('nomePagador').value.trim();
+        if (!nome) { alert("Digite um nome!"); return; }
+        if (!integrantes.includes(nome)) {
+            integrantes.push(nome);
+            pagamentos[nome] = [0, 0, 0, 0];
+            document.getElementById('nomePagador').value = '';
+            salvar();
+            showToast("Integrante adicionado!");
+        }
+    }
+
+    function registrarGasto(tipo) {
+        const val = parseFloat(document.getElementById('valorGasto').value);
+        if (!validarEntrada(val)) return;
+
+        if (tipo === 'Saída') {
+            gastosTotal += val;
+        } else {
+            historico.push({ tipo: 'Entrada Extra', obs: 'Entrada Manual', valor: val, data: new Date().toLocaleDateString() });
+        }
+        
+        document.getElementById('valorGasto').value = '';
+        salvar();
+        showToast(`${tipo} registrada!`);
+    }
+
+    function alternarSemana(nome, idx) {
+        pagamentos[nome][idx] = (pagamentos[nome][idx] + 1) % 3;
+        salvar();
+        showToast();
+    }
+
+    function calcularSaldo() {
+        let arrecadado = 0;
+        integrantes.forEach(n => {
+            pagamentos[n].forEach(status => {
+                if(status === 1) arrecadado += VALOR_FIXO;
+                if(status === 2) arrecadado += (VALOR_FIXO / 2);
+            });
+        });
+        const extra = historico.filter(h => h.tipo === 'Entrada Extra').reduce((a, b) => a + b.valor, 0);
+        return (arrecadado + extra + ajusteManual) - gastosTotal;
+    }
+
+    function fazerBackup() {
+        const dados = JSON.stringify(localStorage);
+        const blob = new Blob([dados], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `backup_almoco_sds_${new Date().toLocaleDateString()}.json`;
+        a.click();
+    }
+
+    function importarBackup() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.onchange = e => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = readerEvent => {
+                const content = JSON.parse(readerEvent.target.result);
+                Object.keys(content).forEach(key => {
+                    if(key.startsWith('sds_pro_')) localStorage.setItem(key, content[key]);
+                });
+                location.reload();
+            }
+            reader.readAsText(file);
+        }
+        input.click();
+    }
+
+    function renderizar() {
+        const corpo = document.getElementById('tabelaCorpo');
+        const busca = document.getElementById('filtroBusca').value.toLowerCase();
+        corpo.innerHTML = '';
+        
+        let arrecadadoAtual = 0;
+        let totalMeta = integrantes.length * (VALOR_FIXO * 4);
+
+        integrantes.forEach(n => {
+            if (n.toLowerCase().includes(busca)) {
+                let row = `<tr><td style="text-align:left; font-weight:bold;">${n}</td>`;
+                pagamentos[n].forEach((status, i) => {
+                    let icon = '❌', cls = 'sem-pendente';
+                    if(status === 1) { icon = '✅'; cls = 'sem-pago'; arrecadadoAtual += VALOR_FIXO; }
+                    if(status === 2) { icon = '⚠️'; cls = 'sem-parcial'; arrecadadoAtual += (VALOR_FIXO/2); }
+                    row += `<td><div class="semana-btn ${cls}" onclick="alternarSemana('${n}', ${i})">${icon}</div></td>`;
+                });
+                row += `<td><button onclick="removerUser('${n}')" style="background:none; border:none; color:red; cursor:pointer; font-size:16px;">🗑️</button></td></tr>`;
+                corpo.innerHTML += row;
+            }
+        });
+
+        // Atualiza Dashboard e Progresso
+        const saldo = calcularSaldo();
+        document.getElementById('saldoTotal').innerText = saldo.toFixed(2);
+        document.getElementById('totalIn').innerText = arrecadadoAtual.toFixed(2);
+        document.getElementById('totalOut').innerText = gastosTotal.toFixed(2);
+
+        const porcentagem = totalMeta > 0 ? (arrecadadoAtual / totalMeta) * 100 : 0;
+        const bar = document.getElementById('progressBar');
+        bar.style.width = Math.min(porcentagem, 100) + "%";
+        bar.innerText = Math.round(porcentagem) + "%";
+    }
+
+    // Funções auxiliares (copiarPix, fecharMes, removerUser, etc.) mantidas conforme versões anteriores
+    function copiarPix() { navigator.clipboard.writeText("rosedias270818@gmail.com"); showToast("Pix copiado! 🔑"); }
+    function removerUser(n) { if(confirm(`Remover ${n}?`)) { integrantes = integrantes.filter(i => i !== n); delete pagamentos[n]; salvar(); } }
+    function fecharMes() { if(confirm("Zerar pagamentos para novo mês?")) { ajusteManual = calcularSaldo(); gastosTotal = 0; historico = []; integrantes.forEach(n => pagamentos[n] = [0,0,0,0]); salvar(); } }
+    function gerarRelatorioZap() {
+        let msg = `*📢 ALMOÇO SDS - RESUMO*\n💰 *Saldo:* R$ ${calcularSaldo().toFixed(2)}\n\n*STATUS:*`;
+        integrantes.forEach(n => {
+            const pagos = pagamentos[n].filter(s => s === 1).length;
+            msg += `\n${pagos === 4 ? '✅' : '⏳'} ${n}: ${pagos}/4`;
+        });
+        window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(msg));
+    }
+    function exportarExcel() {
+        let csv = "Nome;S1;S2;S3;S4\n";
+        integrantes.forEach(n => csv += `${n};${pagamentos[n].join(';')}\n`);
+        const link = document.createElement("a");
+        link.href = "data:text/csv;charset=utf-8," + encodeURI(csv);
+        link.download = "Almoco_SDS.csv";
+        link.click();
+    }
+
+    renderizar();
+</script>
+</body>
+</html>
